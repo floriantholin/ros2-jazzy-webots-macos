@@ -2,16 +2,18 @@
 set -euo pipefail
 
 # ==============================================================================
-# Uninstall ROS 2 Jazzy and Python 3.11 (python.org) on macOS
-# Usage: ./uninstall_ros2_jazzy.sh [ros2_workspace_path] [--delete-ws]
+# Uninstall ROS 2 Jazzy and optionally Python 3.11 (python.org) on macOS
+# Usage: ./uninstall_ros2_jazzy.sh [ros2_workspace_path] [--delete-ws] [--keep-python]
 # ==============================================================================
 
 ROS2_WS="$HOME/ros2_ws"
 DELETE_WS=false
+KEEP_PYTHON=false
 
 for arg in "$@"; do
   case "$arg" in
     --delete-ws) DELETE_WS=true ;;
+    --keep-python) KEEP_PYTHON=true ;;
     *) ROS2_WS="$arg" ;;
   esac
 done
@@ -32,8 +34,10 @@ if command -v brew &>/dev/null; then
   brew autoremove 2>/dev/null || true
 fi
 
-echo "=== 2. Remove Python 3.11 (python.org) and its pip packages ==="
-if [[ -d "/Library/Frameworks/Python.framework/Versions/3.11" || -d "/Applications/Python 3.11" ]]; then
+echo "=== 2. Python 3.11 (python.org) and its pip packages ==="
+if [[ "$KEEP_PYTHON" == true ]]; then
+  echo "ℹ️  Kept Python 3.11 and its pip packages."
+elif [[ -d "/Library/Frameworks/Python.framework/Versions/3.11" || -d "/Applications/Python 3.11" ]]; then
   echo "🔑 An administrator password is required to remove the Python 3.11 framework."
   sudo rm -rf "/Library/Frameworks/Python.framework/Versions/3.11"
   sudo rm -rf "/Applications/Python 3.11"
@@ -81,7 +85,7 @@ elif [[ -f "$HOME/.zshrc" ]] && grep -q "ROS 2 JAZZY" "$HOME/.zshrc"; then
   echo "⚠️  The END ROS2 marker was not found. Remove the ROS 2 block from ~/.zshrc manually."
 fi
 
-if [[ -f "$HOME/.zprofile" ]]; then
+if [[ "$KEEP_PYTHON" == false && -f "$HOME/.zprofile" ]]; then
   cp "$HOME/.zprofile" "$HOME/.zprofile.bak.ros2"
   awk '
     /# Setting PATH for Python 3\.11/ { n=4 }
@@ -94,7 +98,10 @@ fi
 
 echo "=== 4. Remove user caches and logs ==="
 pkill -f '_ros2_daemon' 2>/dev/null || true
-rm -rf "$HOME/.ros" "$HOME/Library/Caches/pip" "$HOME/.gz" "$HOME/.sdformat"
+rm -rf "$HOME/.ros" "$HOME/.gz" "$HOME/.sdformat"
+if [[ "$KEEP_PYTHON" == false ]]; then
+  rm -rf "$HOME/Library/Caches/pip"
+fi
 rm -f "$HOME/.ros2_enabled"
 
 if [[ "$DELETE_WS" == true && -d "$ROS2_WS" ]]; then

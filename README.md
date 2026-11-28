@@ -126,7 +126,13 @@ If you installed both components, remove Webots first. Run these commands from t
 ./uninstall_ros2_jazzy.sh ~/ros2_ws
 ```
 
-The ROS 2 uninstaller also removes the python.org Python 3.11 installation and its pip packages. Add `--delete-ws` to the second command only if you also want to delete `~/ros2_ws`, including its sources.
+By default, the ROS 2 uninstaller also removes the python.org Python 3.11 installation and its pip packages. To keep Python 3.11, its pip packages and cache, and its PATH entry in `~/.zprofile`, run:
+
+```zsh
+./uninstall_ros2_jazzy.sh ~/ros2_ws --keep-python
+```
+
+Add `--delete-ws` only if you also want to delete `~/ros2_ws`, including its sources. It can be combined with `--keep-python`.
 
 ## Credits
 

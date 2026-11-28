@@ -71,7 +71,7 @@ Jazzy's `setup.zsh` configures the bundled Gazebo Harmonic. If Gazebo opens with
 source ~/.zshrc
 ```
 
-If you use the on-demand template, run `ros2-on` before the checks below. Repeat the setup in each new test terminal.
+If you use the on-demand template, run `ros2-on` before the checks below, else repeat the setup in each new test terminal.
 
 ```zsh
 command -v python3
