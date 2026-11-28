@@ -191,7 +191,7 @@ env -u DYLD_LIBRARY_PATH -u DYLD_FALLBACK_LIBRARY_PATH ros2 --help > /dev/null &
 
 ## 6. Maintenance (After Updates)
 
-* **After running `brew upgrade ros2-jazzy`:** re-run step **3.B** (or simply run `./fix_ros2_macos.sh ~/ros2_ws`) to restore the `lib/Contents` symlink and re-sign `$ROS2_PREFIX/lib`.
+* **After running `brew upgrade ros2-jazzy`:** re-run step **3.B** (or simply run `./fix_webots_ros2_bridge.sh ~/ros2_ws`) to restore the `lib/Contents` symlink and re-sign `$ROS2_PREFIX/lib`.
 * **If a lingering Webots instance holds a TCP port:** terminate leftover processes with `pkill -9 -f '/Contents/MacOS/webots'`.
 
 ---

@@ -17,8 +17,8 @@ This repository provides **step-by-step installation guides** and **automation s
 | **[`RMW_NETWORKING.md`](./RMW_NETWORKING.md)** | ROS 2 middleware guide (CycloneDDS, FastDDS, Zenoh) for macOS and Raspberry Pi setups. |
 | **`install_ros2_jazzy.sh`** | Automated installation script for ROS 2 Jazzy and `~/.zshrc` environment setup. |
 | **`install_webots_ros2.sh`** | Automated build script for Webots and `webots_ros2_driver` (with automatic `codesign`). |
-| **[`ros2_env_toggle.zsh`](./ros2_env_toggle.zsh)** | Optional: on-demand environment toggle (`ros2_on` / `ros2_off` / `ros2_toggle`) + Powerlevel10k badge for instant terminal startup. Automatically displays a `🤖 ROS2 (jazzy)` badge on the right side of the prompt while active (Powerlevel10k or standard Zsh). |
-| **`fix_ros2_macos.sh`** | Quick maintenance script to run after `brew upgrade ros2-jazzy`. |
+| **[`ros2_env_toggle.zsh`](./ros2_env_toggle.zsh)** | Optional: on-demand environment toggle (`ros2-on` / `ros2-off` / `ros2-toggle`) + Powerlevel10k badge for instant terminal startup. Automatically displays a `🤖 ROS2 (jazzy)` badge on the right side of the prompt while active (Powerlevel10k or standard Zsh). |
+| **`fix_webots_ros2_bridge.sh`** | Quick maintenance script to run after `brew upgrade ros2-jazzy`. |
 | **`uninstall_webots_ros2.sh`** | Clean uninstaller for Webots and `webots_ros2_driver`. |
 | **`uninstall_ros2_jazzy.sh`** | Complete uninstaller for ROS 2 Jazzy and Python 3.11 (`python.org`). |
 
@@ -63,7 +63,7 @@ The installation has been automated using shell scripts, though you can perform 
 
 ### 1. Make Scripts Executable
 ```bash
-chmod +x install_ros2_jazzy.sh install_webots_ros2.sh fix_ros2_macos.sh
+chmod +x install_ros2_jazzy.sh install_webots_ros2.sh fix_webots_ros2_bridge.sh
 ```
 
 ### 2. Install ROS 2 Jazzy
@@ -92,7 +92,7 @@ source ~/.zshrc
 ### Tip : Tip: ROS2 enable/disable feature
 
 Sourcing ROS 2 (`source setup.zsh`) noticeably slows down opening every new terminal window or tab. To avoid this in daily use, use **[`ros2_env_toggle.zsh`](./ros2_env_toggle.zsh)** (replace the `# ROS 2 JAZZY` block in your `~/.zshrc` with its contents):
-* **`ros2_on` / `ros2_off` / `ros2_toggle`** load or completely purge the ROS 2 environment on demand (persisted across new terminals via `~/.ros2_enabled`).
+* **`ros2-on` / `ros2-off` / `ros2-toggle`** load or completely purge the ROS 2 environment on demand (persisted across new terminals via `~/.ros2_enabled`).
 * **Right-side prompt indicator:** while ROS 2 is active, it automatically displays a **`🤖 ROS2 (jazzy)`** badge on the right side of your command line (works out of the box with the **[Powerlevel10k](https://github.com)** Zsh prompt theme, or falls back to standard Zsh `RPROMPT`).
 
 Note: If you do not use Webots and copied `ros2_env_toggle.zsh` in your .bashrc, then remove the corresponding lines.
@@ -117,8 +117,8 @@ chmod +x uninstall_webots_ros2.sh uninstall_ros2_jazzy.sh
 ### Maintenance Commands After `brew upgrade`
 ```bash
 brew upgrade ros2-jazzy
-./fix_ros2_macos.sh ~/ros2_ws            # Standard update (re-sign libraries + restore symlink)
-./fix_ros2_macos.sh ~/ros2_ws --rebuild  # Major update (also recompiles webots_ros2_driver)
+./fix_webots_ros2_bridge.sh ~/ros2_ws            # Standard update (re-sign libraries + restore symlink)
+./fix_webots_ros2_bridge.sh ~/ros2_ws --rebuild  # Major update (also recompiles webots_ros2_driver)
 ```
 
 ## Maintenance & Long-Term Resilience
@@ -127,7 +127,7 @@ This repository is engineered to survive upstream updates across all three core 
 
 | Component | What Happens During an Update | How This Repository Adapts |
 | :--- | :--- | :--- |
-| **`ros2-jazzy`** *(Homebrew)* | `brew upgrade ros2-jazzy` replaces the ROS 2 cellar directory, wiping the `lib/Contents` symlink as well as `@rpath` / `codesign` signatures on `.dylib` files. | Run **`./fix_ros2_macos.sh ~/ros2_ws`** to restore the symlink and re-sign all libraries in seconds.<br>*(Pass `--rebuild` after major C++ library updates to recompile the bridge).* |
+| **`ros2-jazzy`** *(Homebrew)* | `brew upgrade ros2-jazzy` replaces the ROS 2 cellar directory, wiping the `lib/Contents` symlink as well as `@rpath` / `codesign` signatures on `.dylib` files. | Run **`./fix_webots_ros2_bridge.sh ~/ros2_ws`** to restore the symlink and re-sign all libraries in seconds.<br>*(Pass `--rebuild` after major C++ library updates to recompile the bridge).* |
 | **`webots_ros2_driver`** *(ROS 2 Bridge)* | Upstream evolves for newer ROS 2 distributions or may eventually merge official macOS fixes. | **1. Upstream branch (`master`):** ignores `master`/`rolling` to stay 100% compatible with the Jazzy API.<br>**2. Flexible Python detection:** automatically adapts any `Python 3.x` version requested by CMake to `3.11`.<br>**3. Defensive patch (`Driver.cpp`):** cleanly skips itself if Cyberbotics removes `/proc/` reads on macOS upstream. |
 | **`Webots`** *(Simulator)* | The `master` branch receives continuous updates and includes the macOS 27 TCP networking fix (`WbTcpServer.cpp`). | `install_webots_ros2.sh` builds the latest `master` commit in **native `arm64`** and generates the wrapper scripts expected by ROS 2.<br>*(If `master` ever introduces a macOS regression, simply check out a release tag that includes the TCP fix).* |
 

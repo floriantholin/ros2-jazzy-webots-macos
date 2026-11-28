@@ -3,7 +3,7 @@ set -euo pipefail
 
 # ==============================================================================
 # Script de maintenance ROS 2 Jazzy + Webots sur macOS (post brew upgrade)
-# Usage : ./fix_ros2_macos.sh [chemin_workspace_ros2] [--rebuild]
+# Usage : ./fix_webots_ros2_bridge.sh [chemin_workspace_ros2] [--rebuild]
 # ==============================================================================
 
 ROS2_WS="$HOME/ros2_ws"

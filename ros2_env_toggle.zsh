@@ -1,7 +1,7 @@
 # ==============================================================================
 # ROS 2 JAZZY (Mode activable/désactivable + Badge Powerlevel10k / Zsh standard)
 # Usage : source /chemin/vers/ros2_env_toggle.zsh (remplace le bloc ROS 2 standard)
-# Commandes : ros2_on | ros2_off | ros2_toggle
+# Commandes : ros2-on | ros2-off | ros2-toggle
 # Indicateur visuel : affiche automatiquement un badge « 🤖 ROS2 (jazzy) » à droite du prompt quand actif (Powerlevel10k ou Zsh standard).
 # ==============================================================================
 
@@ -40,9 +40,18 @@ _load_ros2_env() {
   fi
 
   # 7. Alias pratiques
-  alias src_workspace="source \"$ws_dir/install/local_setup.zsh\""
-  alias colcon_build="(cd \"$ws_dir\" && colcon build) && src_workspace"
-  alias colcon_build_symlink="(cd \"$ws_dir\" && colcon build --symlink-install) && src_workspace"
+  alias src-workspace="source \"$ws_dir/install/local_setup.zsh\""
+  alias colcon-build="(cd \"$ws_dir\" && colcon build --symlink-install) && src-workspace"
+
+  colcon-build-packages() {
+    local workspace="${ROS2_WS:-$HOME/ros2_ws}"
+    if (( $# == 0 )); then
+      echo "Usage : colcon-build-packages <paquet> [<paquet> ...]" >&2
+      return 2
+    fi
+    (cd "$workspace" && colcon build --symlink-install --packages-select "$@") &&
+      source "$workspace/install/local_setup.zsh"
+  }
 }
 
 # Chargement automatique à l'ouverture d'un terminal si le mode ROS 2 est mémorisé
@@ -51,14 +60,14 @@ if [[ -f "$HOME/.ros2_enabled" ]]; then
 fi
 
 # Active ROS 2 dans le terminal courant ET mémorise l'état pour les futurs terminaux
-ros2_on() {
+ros2-on() {
   touch "$HOME/.ros2_enabled"
   _load_ros2_env
   (( $+functions[p10k] )) || echo "🤖 Mode ROS 2 Jazzy : ACTIVÉ"
 }
 
 # Désactive ROS 2 pour les futures fenêtres ET purge complètement l'environnement courant
-ros2_off() {
+ros2-off() {
   command -v ros2 &>/dev/null && ros2 daemon stop &>/dev/null
   rm -f "$HOME/.ros2_enabled"
   (( $+functions[p10k] )) || echo "💤 Mode ROS 2 Jazzy : DÉSACTIVÉ"
@@ -77,11 +86,11 @@ ros2_off() {
 }
 
 # Bascule rapidement entre activé et désactivé
-ros2_toggle() {
+ros2-toggle() {
   if [[ -f "$HOME/.ros2_enabled" ]]; then
-    ros2_off
+    ros2-off
   else
-    ros2_on
+    ros2-on
   fi
 }
 
