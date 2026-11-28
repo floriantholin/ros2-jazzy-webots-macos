@@ -1,6 +1,6 @@
-# ROS 2 Jazzy and Webots on Apple Silicon
+# Install ROS 2 Jazzy and Webots Natively on Apple Silicon
 
-Install ROS 2 Jazzy and build Webots with its ROS 2 driver on an Apple Silicon Mac. Tested on an M4 running macOS 27.2.
+Install ROS 2 Jazzy via Homebrew and build Webots and its ROS 2 driver locally for `arm64`. Everything runs directly on macOS without Docker, a virtual machine, or Rosetta. Tested on an M4 running macOS 27.2.
 
 ## Quick start
 
@@ -38,6 +38,17 @@ ros2 pkg prefix webots_ros2_driver
 ```
 
 The second command should return `~/ros2_ws/install/webots_ros2_driver` with your home directory expanded.
+
+For a full check, follow the [verification demos in the Jazzy guide](./INSTALL_ROS2_JAZZY.md#4-verify-the-installation). They cover ROS 2 messaging with talker and listener, and TurtleBot3 navigation with Nav2, RViz2, and Gazebo.
+
+## macOS fixes included
+
+- **Webots startup** — Builds Webots from source with the upstream TCP port check fix for macOS 27. The tested simulator revision includes this fix.
+- **Native controllers** — Builds the simulator and controller in `arm64` and creates the wrappers expected by the ROS 2 driver.
+- **Bridge compatibility** — Uses Python 3.11 for the driver build and guards the Linux-specific `/proc/<pid>/cmdline` lookup on macOS.
+- **Library loading** — Creates the Webots symlink used by Homebrew ROS 2, sets library search paths, and applies ad-hoc signatures so controllers can load their libraries under macOS System Integrity Protection.
+- **Simulator connection** — Sets a shared IPC directory for Webots and the ROS 2 supervisor.
+- **ROS 2 setup** — Installs additional Python dependencies used by some ROS 2 simulation and robotics packages, configures GraphicsMagick for Nav2 maps, and uses Cyclone DDS over the loopback interface for local simulations.
 
 ## Installation guides
 

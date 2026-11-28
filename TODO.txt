@@ -1,0 +1,37 @@
+Potential improvements to revisit
+
+- GraphicsMagick: test Nav2 map loading on a clean installation of Jazzy
+  without the separate Homebrew graphicsmagick formula. Jazzy 26.11.23.13
+  loaded a PGM map with both DYLD library path variables unset, and map_server
+  loaded the bundled GraphicsMagick libraries. If the clean test passes,
+  remove the extra formula and library path export from the installer,
+  both Zsh templates, and the documentation together.
+
+- Homebrew tap trust: check whether brew trust osrf/simulation can be
+  removed from the Jazzy installer and manual guide. The 26.11.23.13
+  formula has no dependency on that tap. Verify a fresh install before
+  removing it, and review whether to surface trust errors from the
+  idesign0/ros2 tap rather than suppress them.
+
+- Webots and ROS 2 driver: test a TurtleBot3 Burger navigation goal in
+  Webots with the optional Python clock plugin disabled. The bundled
+  demo connects to the driver and activates the wheel controller, but
+  PluginExample fails to load ROS 2 introspection type support.
+
+  In a terminal with Jazzy, the workspace, and Webots enabled, copy
+  the demo from the installed Jazzy package. No download is needed.
+  Keep the copy outside src so colcon does not build it:
+
+    demo="$HOME/ros2_ws/webots_turtlebot_demo"
+    share="$(ros2 pkg prefix --share webots_ros2_turtlebot)" &&
+    mkdir -p "$demo" &&
+    sed '/<plugin type="webots_ros2_turtlebot\.plugin_example\.PluginExample">/,/<\/plugin>/d' \
+      "$share/resource/turtlebot_webots.urdf" > "$demo/turtlebot_webots.urdf" &&
+    sed "s|os.path.join(package_dir, 'resource', 'turtlebot_webots.urdf')|os.path.join(os.path.dirname(__file__), 'turtlebot_webots.urdf')|" \
+      "$share/launch/robot_launch.py" > "$demo/robot_launch.py"
+
+  Launch the copy, which still uses the bundled world and Nav2 config:
+
+    ros2 launch "$HOME/ros2_ws/webots_turtlebot_demo/robot_launch.py" nav:=true
+
+  In RViz2, send a Nav2 Goal and check that the Burger reaches it in Webots.
