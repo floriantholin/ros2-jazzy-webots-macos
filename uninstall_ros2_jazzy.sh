@@ -2,8 +2,8 @@
 set -euo pipefail
 
 # ==============================================================================
-# Désinstallation complète de ROS 2 Jazzy + Python 3.11 (python.org) sur macOS
-# Usage : ./uninstall_ros2_jazzy.sh [chemin_workspace_ros2] [--delete-ws]
+# Uninstall ROS 2 Jazzy and Python 3.11 (python.org) on macOS
+# Usage: ./uninstall_ros2_jazzy.sh [ros2_workspace_path] [--delete-ws]
 # ==============================================================================
 
 ROS2_WS="$HOME/ros2_ws"
@@ -16,11 +16,11 @@ for arg in "$@"; do
   esac
 done
 
-echo "=== 1. Désinstallation de ROS 2 Jazzy et du tap Homebrew ==="
+echo "=== 1. Uninstall ROS 2 Jazzy and its Homebrew tap ==="
 if command -v brew &>/dev/null; then
   if brew list ros2-jazzy &>/dev/null; then
     brew uninstall ros2-jazzy
-    echo "✅ ros2-jazzy désinstallé."
+    echo "✅ Uninstalled ros2-jazzy."
   fi
   brew untap idesign0/ros2 2>/dev/null || true
 
@@ -32,32 +32,32 @@ if command -v brew &>/dev/null; then
   brew autoremove 2>/dev/null || true
 fi
 
-echo "=== 2. Suppression de Python 3.11 (python.org) et de ses paquets pip ==="
+echo "=== 2. Remove Python 3.11 (python.org) and its pip packages ==="
 if [[ -d "/Library/Frameworks/Python.framework/Versions/3.11" || -d "/Applications/Python 3.11" ]]; then
-  echo "🔑 Mot de passe administrateur requis pour supprimer le framework Python 3.11 :"
+  echo "🔑 An administrator password is required to remove the Python 3.11 framework."
   sudo rm -rf "/Library/Frameworks/Python.framework/Versions/3.11"
   sudo rm -rf "/Applications/Python 3.11"
   sudo find /usr/local/bin -lname '/Library/Frameworks/Python.framework/Versions/3.11/*' -delete 2>/dev/null || true
 
-  # Supprimer le lien symbolique Current s'il est désormais brisé
+  # Remove the Current symlink if it is now broken
   if [[ -L "/Library/Frameworks/Python.framework/Versions/Current" && ! -e "/Library/Frameworks/Python.framework/Versions/Current" ]]; then
     sudo rm -f "/Library/Frameworks/Python.framework/Versions/Current"
   fi
 
-  # Supprimer le dossier parent Python.framework s'il est désormais vide
+  # Remove the Python.framework directory if it is now empty
   if [[ -d "/Library/Frameworks/Python.framework/Versions" ]] && [[ -z "$(ls -A /Library/Frameworks/Python.framework/Versions)" ]]; then
     sudo rm -rf "/Library/Frameworks/Python.framework"
   fi
 
-  # Supprimer les reçus d'installation macOS (.pkg)
+  # Remove the macOS package receipts
   for receipt in $(pkgutil --pkgs | grep -i 'org\.python\.Python.*3\.11' || true); do
     sudo pkgutil --forget "$receipt" >/dev/null
   done
   rm -rf "$HOME/Library/Python/3.11"
-  echo "✅ Python 3.11 et ses paquets pip3.11 supprimés."
+  echo "✅ Removed Python 3.11 and its pip packages."
 fi
 
-echo "=== 3. Nettoyage des blocs de configuration dans ~/.zshrc et ~/.zprofile ==="
+echo "=== 3. Remove configuration blocks from ~/.zshrc and ~/.zprofile ==="
 if [[ -f "$HOME/.zshrc" ]] && grep -q "ROS 2 JAZZY" "$HOME/.zshrc" && grep -q "END ROS2" "$HOME/.zshrc"; then
   cp "$HOME/.zshrc" "$HOME/.zshrc.bak.ros2"
   awk '
@@ -76,9 +76,9 @@ if [[ -f "$HOME/.zshrc" ]] && grep -q "ROS 2 JAZZY" "$HOME/.zshrc" && grep -q "E
     END { if (has_prev) print prev }
   ' "$HOME/.zshrc.bak.ros2" > "$HOME/.zshrc"
   rm -f "$HOME/.zshrc.bak.ros2"
-  echo "✅ Bloc ROS 2 retiré de ~/.zshrc."
+  echo "✅ Removed the ROS 2 block from ~/.zshrc."
 elif [[ -f "$HOME/.zshrc" ]] && grep -q "ROS 2 JAZZY" "$HOME/.zshrc"; then
-  echo "⚠️  Balise END ROS2 introuvable : retirez manuellement le bloc ROS 2 dans ~/.zshrc."
+  echo "⚠️  The END ROS2 marker was not found. Remove the ROS 2 block from ~/.zshrc manually."
 fi
 
 if [[ -f "$HOME/.zprofile" ]]; then
@@ -89,22 +89,22 @@ if [[ -f "$HOME/.zprofile" ]]; then
     { print }
   ' "$HOME/.zprofile.bak.ros2" > "$HOME/.zprofile"
   rm -f "$HOME/.zprofile.bak.ros2"
-  echo "✅ Bloc Python 3.11 retiré de ~/.zprofile."
+  echo "✅ Removed the Python 3.11 block from ~/.zprofile."
 fi
 
-echo "=== 4. Suppression des caches et logs utilisateur ==="
+echo "=== 4. Remove user caches and logs ==="
 pkill -f '_ros2_daemon' 2>/dev/null || true
 rm -rf "$HOME/.ros" "$HOME/Library/Caches/pip" "$HOME/.gz" "$HOME/.sdformat"
 rm -f "$HOME/.ros2_enabled"
 
 if [[ "$DELETE_WS" == true && -d "$ROS2_WS" ]]; then
   rm -rf "$ROS2_WS"
-  echo "✅ Workspace $ROS2_WS supprimé."
+  echo "✅ Removed workspace $ROS2_WS."
 else
-  echo "ℹ️  Workspace $ROS2_WS conservé (ajoutez --delete-ws pour le supprimer aussi)."
+  echo "ℹ️  Kept workspace $ROS2_WS. Use --delete-ws to remove it as well."
 fi
 
 echo ""
 echo "=============================================================================="
-echo "✅ Désinstallation complète terminée. Ouvrez un nouveau terminal."
+echo "✅ Uninstallation complete. Open a new terminal."
 echo "=============================================================================="

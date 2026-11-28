@@ -1,52 +1,52 @@
 # ==============================================================================
-# ROS 2 JAZZY (Mode activable/désactivable + Badge Powerlevel10k / Zsh standard)
-# Usage : source /chemin/vers/ros2_env_toggle.zsh (remplace le bloc ROS 2 standard)
-# Commandes : ros2-on | ros2-off | ros2-toggle
-# Indicateur visuel : affiche automatiquement un badge « 🤖 ROS2 (jazzy) » à droite du prompt quand actif (Powerlevel10k ou Zsh standard).
+# ROS 2 JAZZY (On-demand setup and prompt badge for Powerlevel10k or standard Zsh)
+# Usage: Replace the ROS 2 block in ~/.zshrc with the contents of this file.
+# Commands: ros2-on | ros2-off | ros2-toggle
+# Displays a 🤖 ROS2 (jazzy) badge on the right side of the prompt while enabled.
 # ==============================================================================
 
 _load_ros2_env() {
-  # Évite de recharger l'environnement deux fois dans le même terminal
+  # Avoid loading the environment twice in the same terminal
   [[ -n "${ROS_DISTRO:-}" ]] && return
 
   local ws_dir="${ROS2_WS:-$HOME/ros2_ws}"
   local webots_dir="${WEBOTS_DIR:-$HOME/webots}"
 
-  # 1. Python 3.11 officiel (python.org) requis pour pip3.11, rclpy et colcon
+  # 1. Use Python 3.11 from python.org for pip3.11, rclpy, and colcon
   export PATH="/Library/Frameworks/Python.framework/Versions/3.11/bin:$PATH"
 
-  # 2. Chargement de ROS 2 Jazzy + correctif GraphicsMagick pour les cartes .pgm (Nav2)
+  # 2. Load ROS 2 Jazzy and add the GraphicsMagick library path for Nav2 .pgm maps
   source "/opt/homebrew/opt/ros2-jazzy/setup.zsh" 2>/dev/null
   export DYLD_LIBRARY_PATH="/opt/homebrew/opt/graphicsmagick/lib${DYLD_LIBRARY_PATH:+:$DYLD_LIBRARY_PATH}"
 
-  # 3. Autocomplétion de colcon (doit rester APRÈS setup.zsh)
+  # 3. Enable colcon completion after sourcing setup.zsh
   autoload -U bashcompinit && bashcompinit
   eval "$(register-python-argcomplete colcon)"
 
-  # 4. Cyclone DDS : middleware recommandé sur macOS (boucle locale lo0, remplacer lo0 par en0 pour communiquer avec d'autres machines)
-  #    ⚠️ Ne jamais combiner avec ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST ni ROS_LOCALHOST_ONLY
+  # 4. Cyclone DDS uses the lo0 loopback interface. Use en0 to communicate with other machines.
+  #    ⚠️ Do not combine with ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST or ROS_LOCALHOST_ONLY
   export RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
   export CYCLONEDDS_URI='<CycloneDDS><Domain><General><Interfaces><NetworkInterface name="lo0" multicast="true"/></Interfaces></General><Discovery><ParticipantIndex>none</ParticipantIndex></Discovery></Domain></CycloneDDS>'
 
-  # 5 Workspace : source et se place à la racine si créé un nouveau terminal
+  # 5. Load the workspace and enter it if the terminal starts in the home directory
   [[ "$PWD" == "$HOME" && -d "$ws_dir" ]] && cd "$ws_dir"
   [[ -f "$ws_dir/install/local_setup.zsh" ]] && source "$ws_dir/install/local_setup.zsh"
 
-  # 6 Webots (compilé en natif)
+  # 6. Configure the native Webots build
   if [[ -d "$webots_dir/Contents" ]]; then
     export WEBOTS_HOME="$webots_dir/Contents"
     mkdir -p "/tmp/webots/$USER"
     export WEBOTS_TMPDIR="/tmp/webots/$USER"
   fi
 
-  # 7. Alias pratiques
+  # 7. Workspace shortcuts
   alias src-workspace="source \"$ws_dir/install/local_setup.zsh\""
   alias colcon-build="(cd \"$ws_dir\" && colcon build --symlink-install) && src-workspace"
 
   colcon-build-packages() {
     local workspace="${ROS2_WS:-$HOME/ros2_ws}"
     if (( $# == 0 )); then
-      echo "Usage : colcon-build-packages <paquet> [<paquet> ...]" >&2
+      echo "Usage: colcon-build-packages <package> [<package> ...]" >&2
       return 2
     fi
     (cd "$workspace" && colcon build --symlink-install --packages-select "$@") &&
@@ -54,23 +54,23 @@ _load_ros2_env() {
   }
 }
 
-# Chargement automatique à l'ouverture d'un terminal si le mode ROS 2 est mémorisé
+# Load ROS 2 automatically in new terminals when enabled
 if [[ -f "$HOME/.ros2_enabled" ]]; then
   _load_ros2_env
 fi
 
-# Active ROS 2 dans le terminal courant ET mémorise l'état pour les futurs terminaux
+# Enable ROS 2 in this terminal and save the setting for future terminals
 ros2-on() {
   touch "$HOME/.ros2_enabled"
   _load_ros2_env
-  (( $+functions[p10k] )) || echo "🤖 Mode ROS 2 Jazzy : ACTIVÉ"
+  (( $+functions[p10k] )) || echo "🤖 ROS 2 Jazzy enabled"
 }
 
-# Désactive ROS 2 pour les futures fenêtres ET purge complètement l'environnement courant
+# Disable ROS 2 for future terminals and restart this shell with a clean environment
 ros2-off() {
   command -v ros2 &>/dev/null && ros2 daemon stop &>/dev/null
   rm -f "$HOME/.ros2_enabled"
-  (( $+functions[p10k] )) || echo "💤 Mode ROS 2 Jazzy : DÉSACTIVÉ"
+  (( $+functions[p10k] )) || echo "💤 ROS 2 Jazzy disabled"
   exec env -i \
     HOME="$HOME" \
     USER="$USER" \
@@ -85,7 +85,7 @@ ros2-off() {
     zsh -l
 }
 
-# Bascule rapidement entre activé et désactivé
+# Toggle ROS 2 on or off
 ros2-toggle() {
   if [[ -f "$HOME/.ros2_enabled" ]]; then
     ros2-off
@@ -94,7 +94,7 @@ ros2-toggle() {
   fi
 }
 
-# Indicateur visuel (Powerlevel10k si installé, sinon prompt Zsh standard)
+# Prompt badge for Powerlevel10k or standard Zsh
 if (( $+functions[p10k] )); then
   prompt_ros2() {
     if [[ -n "${ROS_DISTRO:-}" ]]; then

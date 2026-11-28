@@ -2,8 +2,8 @@
 set -euo pipefail
 
 # ==============================================================================
-# Script de maintenance ROS 2 Jazzy + Webots sur macOS (post brew upgrade)
-# Usage : ./fix_webots_ros2_bridge.sh [chemin_workspace_ros2] [--rebuild]
+# Repair the Webots ROS 2 bridge on macOS after a Homebrew upgrade
+# Usage: ./fix_webots_ros2_bridge.sh [ros2_workspace_path] [--rebuild]
 # ==============================================================================
 
 ROS2_WS="$HOME/ros2_ws"
@@ -19,36 +19,36 @@ for arg in "$@"; do
 done
 
 if ! command -v brew &>/dev/null || ! brew list ros2-jazzy &>/dev/null; then
-  echo "❌ Homebrew ou ros2-jazzy introuvable."
+  echo "❌ Homebrew or ros2-jazzy was not found."
   exit 1
 fi
 
 ROS2_PREFIX="$(brew --prefix ros2-jazzy)"
 
-echo "=== 1. Nettoyage des processus Webots résiduels et dossier IPC ==="
+echo "=== 1. Stop leftover Webots processes and prepare the IPC directory ==="
 pkill -9 -f '/Contents/MacOS/webots' 2>/dev/null || true
 mkdir -p "/tmp/webots/$USER"
 
-echo "=== 2. Restauration du lien symbolique Webots dans ROS 2 ==="
+echo "=== 2. Restore the Webots symlink in ROS 2 ==="
 if [[ -d "$WEBOTS_DIR/Contents" ]]; then
   ln -sfn "$WEBOTS_DIR/Contents" "$ROS2_PREFIX/lib/Contents"
-  echo "✅ Lien $ROS2_PREFIX/lib/Contents -> $WEBOTS_DIR/Contents restauré."
+  echo "✅ Restored $ROS2_PREFIX/lib/Contents -> $WEBOTS_DIR/Contents."
 else
-  echo "⚠️  Dossier $WEBOTS_DIR/Contents introuvable, lien symbolique ignoré."
+  echo "⚠️  $WEBOTS_DIR/Contents was not found. Skipping the symlink."
 fi
 
-echo "=== 3. Réapplication des @rpath et signatures codesign sur Homebrew ROS 2 ==="
+echo "=== 3. Reapply rpaths and code signatures to Homebrew ROS 2 libraries ==="
 find -L "$ROS2_PREFIX/lib" -type f \( -name "*.dylib" -o -name "*.so" \) | while read -r f; do
   chmod u+w "$f" 2>/dev/null || true
   install_name_tool -add_rpath "$ROS2_PREFIX/lib" "$f" 2>/dev/null || true
   codesign --force -s - "$f" 2>/dev/null || true
 done
-echo "✅ Bibliothèques ROS 2 patchées et re-signées."
+echo "✅ Patched and re-signed the ROS 2 libraries."
 
 if [[ "$REBUILD_DRIVER" == true ]]; then
-  echo "=== 4. Recompilation de webots_ros2_driver ==="
+  echo "=== 4. Rebuild webots_ros2_driver ==="
   if [[ ! -x "$PYTHON_BIN" ]]; then
-    echo "❌ Python 3.11 officiel (python.org) introuvable à : $PYTHON_BIN"
+    echo "❌ Python 3.11 from python.org was not found at $PYTHON_BIN"
     exit 1
   fi
   export PATH="/Library/Frameworks/Python.framework/Versions/3.11/bin:$PATH"
@@ -62,7 +62,7 @@ if [[ "$REBUILD_DRIVER" == true ]]; then
     --cmake-args -DPython_EXECUTABLE="$PYTHON_BIN" -DPython3_EXECUTABLE="$PYTHON_BIN"
 fi
 
-echo "=== 5. Vérification sans DYLD_LIBRARY_PATH (test SIP macOS) ==="
+echo "=== 5. Verify without DYLD_LIBRARY_PATH (macOS SIP check) ==="
 export PATH="/Library/Frameworks/Python.framework/Versions/3.11/bin:$PATH"
 set +u
 # shellcheck disable=SC1091
@@ -77,8 +77,8 @@ if [[ -f "$ROS2_WS/install/local_setup.sh" ]]; then
 fi
 
 if env -u DYLD_LIBRARY_PATH -u DYLD_FALLBACK_LIBRARY_PATH "$ROS2_PREFIX/bin/ros2" --help >/dev/null 2>&1; then
-  echo "✅ Tout est opérationnel !"
+  echo "✅ ROS 2 CLI check passed."
 else
-  echo "❌ Échec du test de chargement rclpy. Vérifiez l'installation de Python 3.11."
+  echo "❌ The rclpy loading check failed. Check your Python 3.11 installation."
   exit 1
 fi
